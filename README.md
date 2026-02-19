@@ -5,18 +5,20 @@ A Go command-line tool to retrieve certificates and private keys from CertWarden
 ## Usage
 
 ```bash
-go run main.go --api-url="https://certwarden.example.com" --api-key="your-api-key" --name="certificate-name" --path="/path/to/save/directory"
+go run main.go --api-url="https://certwarden.example.com" --certificate-api-key="your-api-key" --certificate-name="certificate-name" --path="/path/to/save/directory"
 ```
 
 ### Required Flags
 
 - `--api-url`: CertWarden API URL (e.g., https://certwarden.example.com)
-- `--api-key`: API key for authentication
-- `--name`: Certificate name to download
+- `--certificate-api-key`: API key for certificate authentication
+- `--certificate-name`: Certificate name to download
 - `--path`: Local path to save certificates
 
 ### Optional Flags
 
+- `--private-key-api-key`: API key for private key authentication (default: same as `--certificate-api-key`)
+- `--private-key-name`: Private key name (default: same as `--certificate-name`)
 - `--max-retries`: Maximum number of retry attempts (default: 3)
 - `--retry-delay`: Initial delay between retries in seconds (default: 2)
 - `--pushgateway-url`: Prometheus Pushgateway URL (optional)
@@ -29,8 +31,20 @@ go run main.go --api-url="https://certwarden.example.com" --api-key="your-api-ke
 ```bash
 go run main.go \
   --api-url="https://certwarden.example.com" \
-  --api-key="your-api-key-here" \
-  --name="mydomain.com" \
+  --certificate-api-key="your-api-key-here" \
+  --certificate-name="mydomain.com" \
+  --path="/etc/ssl/certs"
+```
+
+### With Custom Private Key Settings
+
+```bash
+go run main.go \
+  --api-url="https://certwarden.example.com" \
+  --certificate-api-key="your-cert-api-key-here" \
+  --certificate-name="mydomain.com" \
+  --private-key-api-key="your-private-key-api-key-here" \
+  --private-key-name="mydomain.com-key" \
   --path="/etc/ssl/certs"
 ```
 
@@ -39,8 +53,8 @@ go run main.go \
 ```bash
 go run main.go \
   --api-url="https://certwarden.example.com" \
-  --api-key="your-api-key-here" \
-  --name="mydomain.com" \
+  --certificate-api-key="your-api-key-here" \
+  --certificate-name="mydomain.com" \
   --path="/etc/ssl/certs" \
   --max-retries=5 \
   --retry-delay=3
@@ -51,8 +65,8 @@ go run main.go \
 ```bash
 go run main.go \
   --api-url="https://certwarden.example.com" \
-  --api-key="your-api-key-here" \
-  --name="mydomain.com" \
+  --certificate-api-key="your-api-key-here" \
+  --certificate-name="mydomain.com" \
   --path="/etc/ssl/certs" \
   --skip-renewal-if-valid-for=30
 ```
@@ -64,8 +78,8 @@ This will skip the renewal process if the local certificate is still valid for m
 ```bash
 go run main.go \
   --api-url="https://certwarden.example.com" \
-  --api-key="your-api-key-here" \
-  --name="mydomain.com" \
+  --certificate-api-key="your-api-key-here" \
+  --certificate-name="mydomain.com" \
   --path="/etc/ssl/certs" \
   --pushgateway-url="http://prometheus-pushgateway:9091" \
   --metrics-job="certwarden-client"
@@ -74,6 +88,18 @@ go run main.go \
 This will download:
 - Private key: `/etc/ssl/certs/mydomain.com.key`
 - Certificate: `/etc/ssl/certs/mydomain.com.crt`
+
+## Docker
+
+```bash
+docker run --rm -v /etc/ssl/certs:/certs abvabv/certwardenclient:1.0.0 \
+  --api-url="https://certwarden.example.com" \
+  --certificate-api-key="your-cert-api-key-here" \
+  --certificate-name="mydomain.com" \
+  --private-key-api-key="your-private-key-api-key-here" \
+  --private-key-name="mydomain.com-key" \
+  --path="/certs"
+```
 
 ## Building
 
