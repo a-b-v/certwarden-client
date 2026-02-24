@@ -5,7 +5,7 @@ A Go command-line tool to retrieve certificates and private keys from CertWarden
 ## Usage
 
 ```bash
-go run main.go --api-url="https://certwarden.example.com" --certificate-api-key="your-api-key" --certificate-name="certificate-name" --path="/path/to/save/directory"
+certwarden-client --api-url="https://certwarden.example.com" --certificate-api-key="your-api-key" --certificate-name="certificate-name" --path="/path/to/save/directory"
 ```
 
 ### Required Flags
@@ -29,7 +29,7 @@ go run main.go --api-url="https://certwarden.example.com" --certificate-api-key=
 ### Example
 
 ```bash
-go run main.go \
+certwarden-client \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-api-key-here" \
   --certificate-name="mydomain.com" \
@@ -39,7 +39,7 @@ go run main.go \
 ### With Custom Private Key Settings
 
 ```bash
-go run main.go \
+certwarden-client \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-cert-api-key-here" \
   --certificate-name="mydomain.com" \
@@ -51,7 +51,7 @@ go run main.go \
 ### With Custom Retry Settings
 
 ```bash
-go run main.go \
+certwarden-client \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-api-key-here" \
   --certificate-name="mydomain.com" \
@@ -63,7 +63,7 @@ go run main.go \
 ### With Skip Renewal if Certificate is Still Valid
 
 ```bash
-go run main.go \
+certwarden-client \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-api-key-here" \
   --certificate-name="mydomain.com" \
@@ -76,7 +76,7 @@ This will skip the renewal process if the local certificate is still valid for m
 ### With Prometheus Metrics
 
 ```bash
-go run main.go \
+certwarden-client \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-api-key-here" \
   --certificate-name="mydomain.com" \
