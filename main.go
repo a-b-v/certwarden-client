@@ -31,6 +31,7 @@ type Config struct {
 	MetricsJob            string
 	CheckExpiration       bool
 	SkipRenewalIfValidFor int
+	CombinedPem           bool
 }
 
 var (
@@ -72,7 +73,13 @@ func main() {
 			// Check existing certificate expiration if requested
 			var daysUntilExpiry int
 			if config.CheckExpiration || config.SkipRenewalIfValidFor > 0 {
-				days, err := checkCertificateExpiry(filepath.Join(config.Path, config.CertificateName+".crt"))
+				var certPath string
+				if config.CombinedPem {
+					certPath = filepath.Join(config.Path, config.CertificateName+".pem")
+				} else {
+					certPath = filepath.Join(config.Path, config.CertificateName+".crt")
+				}
+				days, err := checkCertificateExpiry(certPath)
 				if err != nil {
 					fmt.Printf("Warning: Could not check certificate expiration: %v\n", err)
 				} else {
@@ -127,6 +134,7 @@ func main() {
 	rootCmd.Flags().StringVar(&config.MetricsJob, "metrics-job", "certwarden-client", "Job name for Prometheus metrics")
 	rootCmd.Flags().BoolVar(&config.CheckExpiration, "check-expiration", true, "Check existing certificate expiration")
 	rootCmd.Flags().IntVar(&config.SkipRenewalIfValidFor, "skip-renewal-if-valid-for", 0, "Skip renewal if certificate is still valid for more than X days (default: 0, disabled)")
+	rootCmd.Flags().BoolVar(&config.CombinedPem, "combined-pem", false, "Save as combined PEM file (requires --private-key-name)")
 
 	rootCmd.MarkFlagRequired("api-url")
 	rootCmd.MarkFlagRequired("certificate-api-key")
@@ -151,6 +159,9 @@ func validateConfig(config Config) error {
 	}
 	if config.Path == "" {
 		return fmt.Errorf("local path is required")
+	}
+	if config.CombinedPem && config.PrivateKeyName == "" {
+		return fmt.Errorf("private-key-name is required when using --combined-pem")
 	}
 
 	// Validate URL format
@@ -183,14 +194,38 @@ func downloadCertificates(config Config) error {
 
 	// Download private key
 	keyURL := fmt.Sprintf("%s/certwarden/api/v1/download/privatekeys/%s", config.APIURL, privateKeyName)
-	if err := downloadFileWithRetry(client, keyURL, privateKeyAPIKey, filepath.Join(config.Path, config.CertificateName+".key"), config.MaxRetries, config.RetryDelay); err != nil {
+
+	// Use temporary paths if we need to combine, otherwise use final paths
+	var keyPath, certPath string
+	if config.CombinedPem {
+		keyPath = filepath.Join(config.Path, config.CertificateName+".key.tmp")
+		certPath = filepath.Join(config.Path, config.CertificateName+".crt.tmp")
+	} else {
+		keyPath = filepath.Join(config.Path, config.CertificateName+".key")
+		certPath = filepath.Join(config.Path, config.CertificateName+".crt")
+	}
+
+	if err := downloadFileWithRetry(client, keyURL, privateKeyAPIKey, keyPath, config.MaxRetries, config.RetryDelay); err != nil {
 		return fmt.Errorf("failed to download private key: %v", err)
 	}
 
 	// Download certificate
 	certURL := fmt.Sprintf("%s/certwarden/api/v1/download/certificates/%s", config.APIURL, config.CertificateName)
-	if err := downloadFileWithRetry(client, certURL, config.CertificateAPIKey, filepath.Join(config.Path, config.CertificateName+".crt"), config.MaxRetries, config.RetryDelay); err != nil {
+	if err := downloadFileWithRetry(client, certURL, config.CertificateAPIKey, certPath, config.MaxRetries, config.RetryDelay); err != nil {
 		return fmt.Errorf("failed to download certificate: %v", err)
+	}
+
+	// Create combined PEM file if requested
+	if config.CombinedPem {
+		combinedPath := filepath.Join(config.Path, config.CertificateName+".pem")
+		if err := createCombinedPEM(keyPath, certPath, combinedPath); err != nil {
+			return fmt.Errorf("failed to create combined PEM file: %v", err)
+		}
+		fmt.Printf("Created combined PEM: %s\n", combinedPath)
+
+		// Clean up temporary files
+		os.Remove(keyPath)
+		os.Remove(certPath)
 	}
 
 	return nil
@@ -297,5 +332,25 @@ func sendMetrics(config Config, daysUntilExpiry int) error {
 	}
 
 	fmt.Printf("Metrics pushed to Prometheus Pushgateway: %s\n", config.PushgatewayURL)
+	return nil
+}
+
+func createCombinedPEM(keyPath, certPath, outputPath string) error {
+	keyData, err := os.ReadFile(keyPath)
+	if err != nil {
+		return fmt.Errorf("failed to read key file: %w", err)
+	}
+
+	certData, err := os.ReadFile(certPath)
+	if err != nil {
+		return fmt.Errorf("failed to read certificate file: %w", err)
+	}
+
+	combinedData := append(keyData, certData...)
+
+	if err := os.WriteFile(outputPath, combinedData, 0600); err != nil {
+		return fmt.Errorf("failed to write combined PEM file: %w", err)
+	}
+
 	return nil
 }

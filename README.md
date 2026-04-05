@@ -25,6 +25,7 @@ certwarden-client --api-url="https://certwarden.example.com" --certificate-api-k
 - `--metrics-job`: Job name for Prometheus metrics (default: "certwarden-client")
 - `--check-expiration`: Check existing certificate expiration (default: true)
 - `--skip-renewal-if-valid-for`: Skip renewal if certificate is still valid for more than X days (default: 0, disabled)
+- `--combined-pem`: Save as combined PEM file (private key + certificate). Requires `--private-key-name`. Output filename is `<certificate-name>.pem`
 
 ### Example
 
@@ -60,6 +61,20 @@ certwarden-client \
   --retry-delay=3
 ```
 
+### With Combined PEM File
+
+```bash
+certwarden-client \
+  --api-url="https://certwarden.example.com" \
+  --certificate-api-key="your-api-key-here" \
+  --certificate-name="mydomain.com" \
+  --private-key-name="mydomain.com-key" \
+  --path="/etc/ssl/certs" \
+  --combined-pem
+```
+
+This will download and save only the combined PEM file (key + certificate) to `/etc/ssl/certs/mydomain.com.pem`.
+
 ### With Skip Renewal if Certificate is Still Valid
 
 ```bash
@@ -89,10 +104,13 @@ This will download:
 - Private key: `/etc/ssl/certs/mydomain.com.key`
 - Certificate: `/etc/ssl/certs/mydomain.com.crt`
 
+Or if `--combined-pem` is specified (requires `--private-key-name`):
+- Combined PEM: `/etc/ssl/certs/mydomain.com.pem`
+
 ## Docker
 
 ```bash
-docker run --rm -v /etc/ssl/certs:/certs abvabv/certwardenclient:1.0.0 \
+docker run --rm -v /etc/ssl/certs:/certs abvabv/certwardenclient:1.1.0 \
   --api-url="https://certwarden.example.com" \
   --certificate-api-key="your-cert-api-key-here" \
   --certificate-name="mydomain.com" \
